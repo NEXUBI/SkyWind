@@ -1,9 +1,8 @@
-name: SKY WIND — Android Release
+name: SKY WIND — Release APK
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
@@ -29,12 +28,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build installable APK
-        run: gradle --no-daemon assembleDebug
-      - name: Publish APK as GitHub Release
+      - name: Build release APK
+        run: gradle --no-daemon assembleRelease
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: SKY WIND ${{ github.ref_name }}
+          tag_name: v0.2.0
+          name: SKY WIND 0.2.0
+          target_commitish: main
+          make_latest: true
           generate_release_notes: true
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true
