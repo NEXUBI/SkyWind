@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -87,7 +89,7 @@ private fun SkyWindApp(context: Context) {
     ) { padding ->
         when (tab) {
             0 -> SessionScreen(Modifier.padding(padding), title, { title = it; save() }, blocks, { blocks = it; save() }, ::save)
-            1 -> PracticesScreen(Modifier.padding(padding), onAdd = { block -> blocks = blocks + block; save(); tab = 0 })
+            1 -> PracticesScreen(context, Modifier.padding(padding), onAdd = { block -> blocks = blocks + block; save(); tab = 0 })
             2 -> BinauralScreen(Modifier.padding(padding), carrier, { carrier = it }, beat, { beat = it }, seconds, { seconds = it }, generatorOn, {
                 if (!generatorOn) {
                     player = BinauralPlayer(carrier.toDouble(), (carrier + beat).toDouble())
@@ -150,30 +152,57 @@ private fun SessionScreen(modifier: Modifier, title: String, onTitle: (String) -
     }
 }
 
+private data class PracticeScript(val block: SessionBlock, val script: String)
+
 @Composable
-private fun PracticesScreen(modifier: Modifier, onAdd: (SessionBlock) -> Unit) {
-    val practices = listOf(
-        SessionBlock("Спокойное дыхание", "Осознанность", 5, "Наблюдай естественное дыхание, не форсируя вдохи и выдохи."),
-        SessionBlock("Сканирование тела", "Медитация", 10, "Последовательно замечай ощущения в теле без необходимости их менять."),
-        SessionBlock("Прогрессивное расслабление", "Расслабление", 12, "Мягко напрягай и отпускай группы мышц; пропускай движения, вызывающие боль."),
-        SessionBlock("Безопасное место", "Визуализация", 8, "Представь спокойное место, используя удобные для тебя детали и ощущения."),
-        SessionBlock("Самогипноз: спокойствие", "Самогипноз", 10, "Фокус внимания, углубление, личные поддерживающие внушения и спокойное возвращение."),
-        SessionBlock("Репетиция навыка", "Самовнушение", 8, "Представь конкретную ситуацию и реалистичный следующий шаг, который хочешь выполнить.")
+private fun PracticesScreen(context: Context, modifier: Modifier, onAdd: (SessionBlock) -> Unit) {
+    val scripts = listOf(
+        PracticeScript(SessionBlock("Спокойное дыхание", "Осознанность", 5, "Мягкая практика внимания к естественному дыханию."), "Устройся удобно. Если хочется, прикрой глаза. Не нужно менять дыхание или делать его глубже. Просто замечай вдох... и выдох.\n\nЕсли внимание отвлекается, спокойно отметь это и вернись к ощущению дыхания. Не нужно добиваться особого состояния. Достаточно побыть здесь несколько минут.\n\nПочувствуй опору под телом. Заметь звуки вокруг. Когда будешь готова, мягко открой глаза и продолжай свой день."),
+        PracticeScript(SessionBlock("Сканирование тела", "Медитация", 10, "Последовательное наблюдение ощущений без оценки."), "Найди удобное положение. Переведи внимание к стопам. Заметь тепло, прохладу, давление или отсутствие ярких ощущений. Ничего не нужно исправлять.\n\nПостепенно перемещай внимание к голеням, коленям, бёдрам, животу, груди, плечам, рукам, шее и лицу. На каждой области задержись на несколько спокойных дыханий.\n\nЕсли возникает дискомфорт, можно изменить положение или пропустить эту область. В завершение почувствуй всё тело целиком и верни внимание к комнате."),
+        PracticeScript(SessionBlock("Прогрессивное расслабление", "Расслабление", 12, "Мягкое чередование напряжения и отпускания мышц."), "Устройся так, чтобы телу было удобно. Начни со стоп: слегка напряги мышцы на пару секунд, затем отпусти. Не напрягайся сильно и пропускай любые движения, которые вызывают боль.\n\nПовтори мягко с голенями, бёдрами, ладонями, плечами и мышцами лица. После каждого отпускания замечай разницу между напряжением и расслаблением.\n\nВ конце позволь телу просто лежать или сидеть спокойно. Сделай обычный вдох и выдох, почувствуй опору и возвращайся к делам в своём темпе."),
+        PracticeScript(SessionBlock("Спокойное место", "Визуализация", 8, "Направленная образность с возможностью выбрать собственный образ."), "Представь место, в котором тебе спокойно. Это может быть реальное место или вымышленный пейзаж. Не обязательно видеть его ясно. Можно просто знать, каким он ощущается.\n\nЗаметь свет, цвета, температуру воздуха и звуки. Выбери одну деталь, которая делает это место приятным именно для тебя. Если образ не подходит, поменяй его или просто представь нейтральное пространство.\n\nПобудь здесь столько, сколько комфортно. Затем вспомни, где ты находишься, почувствуй опору и мягко верни внимание к комнате."),
+        PracticeScript(SessionBlock("Самогипноз: спокойная фокусировка", "Самогипноз", 10, "Фокус внимания, образность, личные поддерживающие формулировки и завершение."), "Выбери положение, в котором можно безопасно отдохнуть. Эта практика не отнимает у тебя контроль: ты можешь открыть глаза, изменить положение или остановиться в любой момент.\n\nВыбери спокойную точку внимания: дыхание, звук или ощущение опоры. Позволь внешним звукам оставаться на фоне. С каждым естественным выдохом можно отпускать только то напряжение, которое готово отпуститься.\n\nМысленно повтори: я могу двигаться небольшими шагами. Я могу замечать свои потребности. Я выбираю то, что поддерживает меня. Представь один небольшой реальный шаг, который поможет тебе сегодня.\n\nТеперь верни внимание к комнате. Почувствуй руки и ноги, услышь окружающие звуки. Открой глаза, когда будешь готова."),
+        PracticeScript(SessionBlock("Репетиция уверенного действия", "Самовнушение", 8, "Мысленная репетиция конкретного поведения и следующего шага."), "Выбери одну ситуацию, в которой хочешь действовать увереннее. Пусть цель будет конкретной и небольшой.\n\nПредставь начало ситуации. Заметь, что происходит вокруг. Мысленно увидь себя, делающую один полезный шаг: задающую вопрос, спокойно обозначающую границу или начинающую задачу.\n\nНе требуется представлять идеальный результат. Важно увидеть реалистичное действие, включая возможность паузы и корректировки. Повтори образ ещё раз и сформулируй: я могу попробовать один следующий шаг.\n\nЗаверши практику, назвав про себя, когда и где ты можешь попробовать это в реальности.")
     )
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("БИБЛИОТЕКА ПРАКТИК", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text("Выбери основу", color = Deep, fontSize = 25.sp, fontWeight = FontWeight.Bold); Text("Это редактируемые заготовки, а не медицинское лечение.", color = Muted, fontSize = 12.sp) }
-        itemsIndexed(practices) { _, p ->
-            Card(colors = CardDefaults.cardColors(containerColor = Sky)) {
-                Column(Modifier.padding(15.dp)) {
-                    Text(p.title, color = Deep, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("${p.kind} · ${p.minutes} минут", color = Blue, fontSize = 11.sp)
-                    Spacer(Modifier.height(5.dp)); Text(p.note, color = Muted, fontSize = 13.sp)
-                    Button(onClick = { onAdd(p) }, modifier = Modifier.align(Alignment.End)) { Text("Добавить в сеанс") }
+    val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) ttsLanguageReady.value = true } }
+    DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
+    Column(modifier.fillMaxSize()) {
+        LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Text("БИБЛИОТЕКА ПРАКТИК", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Готовые сценарии", color = Deep, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("Сценарии уже внутри приложения. Можно добавить их в свой сеанс или прослушать русским системным голосом.", color = Muted, fontSize = 12.sp)
+            }
+            itemsIndexed(scripts) { index, practice ->
+                var expanded by remember { mutableStateOf(false) }
+                Card(colors = CardDefaults.cardColors(containerColor = Sky)) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(practice.block.title, color = Deep, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("${practice.block.kind} · ${practice.block.minutes} минут", color = Blue, fontSize = 11.sp)
+                        Text(practice.block.note, color = Muted, fontSize = 13.sp)
+                        if (expanded) Text(practice.script, color = Deep, fontSize = 13.sp, lineHeight = 19.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Свернуть текст" else "Читать сценарий") }
+                            Button(onClick = {
+                                if (ttsLanguageReady.value) {
+                                    tts.setSpeechRate(0.82f)
+                                    tts.speak(practice.script, TextToSpeech.QUEUE_FLUSH, null, "sky-practice-$index")
+                                } else {
+                                    tts.language = Locale("ru", "RU")
+                                    tts.setSpeechRate(0.82f)
+                                    tts.speak(practice.script, TextToSpeech.QUEUE_FLUSH, null, "sky-practice-$index")
+                                }
+                            }) { Icon(Icons.Default.PlayArrow, null); Text("Слушать") }
+                        }
+                        TextButton(onClick = { onAdd(practice.block) }, modifier = Modifier.align(Alignment.End)) { Text("Добавить блок в сеанс") }
+                    }
                 }
             }
         }
     }
 }
+
+private val ttsLanguageReady = mutableStateOf(false)
 
 @Composable
 private fun BinauralScreen(modifier: Modifier, carrier: Float, onCarrier: (Float) -> Unit, beat: Float, onBeat: (Float) -> Unit, seconds: Int, onSeconds: (Int) -> Unit, running: Boolean, toggle: () -> Unit) {
