@@ -17,3 +17,5 @@ This is the first functional foundation. Multitrack mixing, binaural generator, 
 Build workflow is configured in `.github/workflows/android.yml`.
 
 Build workflow updated: Android SDK is installed via setup-android action.
+
+Version 0.2.0 includes Russian light-blue UI and a custom butterfly launcher icon.
