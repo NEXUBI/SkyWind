@@ -12,3 +12,6 @@ Personal offline-first audio studio for Android.
 Every push to `main` triggers GitHub Actions. Open **Actions → Android APK → latest run → Artifacts** and download `sky-wind-debug-apk`. Install the APK on an Android device (allow installation from this source if Android asks).
 
 This is the first functional foundation. Multitrack mixing, binaural generator, subliminal editor, project save/export and voice recording are planned next.
+
+
+Build workflow is configured in `.github/workflows/android.yml`.
