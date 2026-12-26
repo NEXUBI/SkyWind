@@ -19,3 +19,5 @@ Build workflow is configured in `.github/workflows/android.yml`.
 Build workflow updated: Android SDK is installed via setup-android action.
 
 Version 0.2.0 includes Russian light-blue UI and a custom butterfly launcher icon.
+
+Release workflow now builds a signed release APK and publishes it as a GitHub Release.
