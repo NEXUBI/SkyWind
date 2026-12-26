@@ -15,3 +15,5 @@ This is the first functional foundation. Multitrack mixing, binaural generator, 
 
 
 Build workflow is configured in `.github/workflows/android.yml`.
+
+Build workflow updated: Android SDK is installed via setup-android action.
