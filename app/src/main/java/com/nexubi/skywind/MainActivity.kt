@@ -164,7 +164,9 @@ private fun PracticesScreen(context: Context, modifier: Modifier, onAdd: (Sessio
         PracticeScript(SessionBlock("Самогипноз: спокойная фокусировка", "Самогипноз", 10, "Фокус внимания, образность, личные поддерживающие формулировки и завершение."), "Выбери положение, в котором можно безопасно отдохнуть. Эта практика не отнимает у тебя контроль: ты можешь открыть глаза, изменить положение или остановиться в любой момент.\n\nВыбери спокойную точку внимания: дыхание, звук или ощущение опоры. Позволь внешним звукам оставаться на фоне. С каждым естественным выдохом можно отпускать только то напряжение, которое готово отпуститься.\n\nМысленно повтори: я могу двигаться небольшими шагами. Я могу замечать свои потребности. Я выбираю то, что поддерживает меня. Представь один небольшой реальный шаг, который поможет тебе сегодня.\n\nТеперь верни внимание к комнате. Почувствуй руки и ноги, услышь окружающие звуки. Открой глаза, когда будешь готова."),
         PracticeScript(SessionBlock("Репетиция уверенного действия", "Самовнушение", 8, "Мысленная репетиция конкретного поведения и следующего шага."), "Выбери одну ситуацию, в которой хочешь действовать увереннее. Пусть цель будет конкретной и небольшой.\n\nПредставь начало ситуации. Заметь, что происходит вокруг. Мысленно увидь себя, делающую один полезный шаг: задающую вопрос, спокойно обозначающую границу или начинающую задачу.\n\nНе требуется представлять идеальный результат. Важно увидеть реалистичное действие, включая возможность паузы и корректировки. Повтори образ ещё раз и сформулируй: я могу попробовать один следующий шаг.\n\nЗаверши практику, назвав про себя, когда и где ты можешь попробовать это в реальности.")
     )
-    val tts = remember { TextToSpeech(context) { status -> if (status == TextToSpeech.SUCCESS) ttsLanguageReady.value = true } }
+    var ready by remember { mutableStateOf(false) }
+    val tts = remember { TextToSpeech(context) { status -> ready = status == TextToSpeech.SUCCESS } }
+    LaunchedEffect(ready) { if (ready) tts.language = Locale("ru", "RU") }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
     Column(modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -184,11 +186,7 @@ private fun PracticesScreen(context: Context, modifier: Modifier, onAdd: (Sessio
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Свернуть текст" else "Читать сценарий") }
                             Button(onClick = {
-                                if (ttsLanguageReady.value) {
-                                    tts.setSpeechRate(0.82f)
-                                    tts.speak(practice.script, TextToSpeech.QUEUE_FLUSH, null, "sky-practice-$index")
-                                } else {
-                                    tts.language = Locale("ru", "RU")
+                                if (ready) {
                                     tts.setSpeechRate(0.82f)
                                     tts.speak(practice.script, TextToSpeech.QUEUE_FLUSH, null, "sky-practice-$index")
                                 }
@@ -202,7 +200,7 @@ private fun PracticesScreen(context: Context, modifier: Modifier, onAdd: (Sessio
     }
 }
 
-private val ttsLanguageReady = mutableStateOf(false)
+
 
 @Composable
 private fun BinauralScreen(modifier: Modifier, carrier: Float, onCarrier: (Float) -> Unit, beat: Float, onBeat: (Float) -> Unit, seconds: Int, onSeconds: (Int) -> Unit, running: Boolean, toggle: () -> Unit) {
@@ -254,7 +252,7 @@ private class BinauralPlayer(private val leftHz: Double, private val rightHz: Do
             val stepL = 2.0*PI*leftHz/rate; val stepR = 2.0*PI*rightHz/rate
             while(active) {
                 for(i in 0 until frames) {
-                    val fade = (i.toDouble()/frames).coerceAtMost(1.0)
+                    val fade = 1.0
                     data[i*2] = (sin(phaseL)*2500*fade).toInt().toShort()
                     data[i*2+1] = (sin(phaseR)*2500*fade).toInt().toShort()
                     phaseL += stepL; phaseR += stepR
