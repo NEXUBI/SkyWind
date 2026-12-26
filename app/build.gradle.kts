@@ -16,7 +16,14 @@ android {
         versionName = "0.2.0"
     }
 
-    buildTypes {\n        release {\n            // Temporary local testing signature; replace with a private release key before public distribution.\n            signingConfig = signingConfigs.getByName("debug")\n            isMinifyEnabled = false\n        }\n    }\n\n    buildFeatures { compose = true }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+        }
+    }
+
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
