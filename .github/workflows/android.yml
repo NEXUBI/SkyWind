@@ -1,42 +1,40 @@
-name: SKY WIND — Release APK
-
+name: SKY WIND — Preview APK
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "feature/session-studio" ]
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-          accept-android-sdk-licenses: true
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          MANAGER=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -n "$MANAGER"
+          "$MANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build release APK
-        run: gradle --no-daemon assembleRelease
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+      - run: gradle --no-daemon assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk SKY-WIND-v0.3.0-preview.apk
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: v0.2.0
-          name: SKY WIND 0.2.0
-          target_commitish: main
-          make_latest: true
-          generate_release_notes: true
-          files: app/build/outputs/apk/release/app-release.apk
+          name: SKY-WIND-v0.3.0-preview
+          path: SKY-WIND-v0.3.0-preview.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.0-preview
+          name: SKY WIND 0.3.0 Preview
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          files: SKY-WIND-v0.3.0-preview.apk
           fail_on_unmatched_files: true
